@@ -1,0 +1,73 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Basic Authentication ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // --- Role-based Access ---
+    // Safely gets the user's role from their document in the 'users' collection
+    function getRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && getRole() == 'ADMIN';
+    }
+
+    function isTailor() {
+      return isSignedIn() && getRole() == 'TAILOR';
+    }
+
+    function isStaff() {
+      let role = getRole();
+      return isSignedIn() && (role == 'ADMIN' || role == 'TAILOR' || role == 'ACCOUNTANT');
+    }
+
+    // --- USERS COLLECTION ---
+    match /users/{userId} {
+      // Users can read/write their own record. Admins can read all.
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- TAILOR PROFILES COLLECTION ---
+    match /tailor_profiles/{tailorId} {
+      // Profiles are visible to all authenticated users
+      allow read: if isSignedIn();
+
+      // A user can manage their own tailor profile.
+      // We check the UID match directly to avoid unnecessary lookups or recursion.
+      // Admins can also manage any profile.
+      allow create, update, delete: if isSignedIn() && (request.auth.uid == tailorId || isAdmin());
+    }
+
+    // --- CUSTOMERS COLLECTION ---
+    match /customers/{customerId} {
+      allow read: if isStaff() || (isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.linkedCustomerId == customerId);
+      allow write: if isStaff();
+    }
+
+    // --- ORDERS COLLECTION ---
+    match /orders/{orderId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.customerId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.linkedCustomerId);
+      allow create, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    // --- MEASUREMENTS COLLECTION ---
+    match /measurements/{customerId} {
+      allow read: if isStaff() || (isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.linkedCustomerId == customerId);
+      allow write: if isStaff();
+    }
+
+    // --- INVENTORY COLLECTION ---
+    match /inventory/{itemId} {
+      allow read: if isSignedIn();
+      allow write: if isStaff();
+    }
+  }
+}

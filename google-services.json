@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "359811685832",
+    "project_id": "suitup-47c22",
+    "storage_bucket": "suitup-47c22.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:359811685832:android:8113dadb1ecb297a8774fd",
+        "android_client_info": {
+          "package_name": "com.company.suitup"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCIbX-dH_Ge65Cke_hF_kaLQfzARr2ocDM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
